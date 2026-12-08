@@ -168,7 +168,7 @@ task javadoc_public(type: Javadoc) {
     classpath += configurations.javadocs
     include javadocParams.includes.public
 
-    failOnError false
+    failOnError true
 
     doFirst {
         options {
@@ -192,6 +192,17 @@ task javadoc_public(type: Javadoc) {
             addMultilineMultiValueOption("hdf").with {
                 value.add(["project.version", android.defaultConfig.versionName])
             }
+        }
+    }
+}
+
+android.libraryVariants.all { variant ->
+    if (variant.name == 'release') {
+        tasks.named('javadoc_public', Javadoc).configure {
+            def javaCompile = variant.javaCompileProvider
+            dependsOn javaCompile
+            classpath += files(javaCompile.map { it.classpath },
+                    javaCompile.flatMap { it.destinationDirectory })
         }
     }
 }
