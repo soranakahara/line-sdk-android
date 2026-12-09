@@ -1,0 +1,48 @@
+name: Android reference Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Prepare Android SDK
+        # The runner installs sdkmanager outside PATH.
+        run: >-
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          --install 'platforms;android-33' 'build-tools;30.0.3'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - name: Generate public documentation
+        run: ./gradlew clean :line-sdk:javadoc_public --stacktrace --info
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: line-sdk/build/docs/javadoc_public/
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}reference/
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
